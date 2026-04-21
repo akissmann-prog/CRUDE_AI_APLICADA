@@ -1,0 +1,26 @@
+{
+  "1": {
+    "nome": "Teclado Mecânico",
+    "preco": 399.9,
+    "ativo": true,
+    "imagem_url": "https://http2.mlstatic.com/D_NQ_NP_2X_691408-MLA99576697758_122025-F.webp"
+  },
+  "2": {
+    "nome": "Mouse Wireless",
+    "preco": 149.0,
+    "ativo": true,
+    "imagem_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSMlqDSJcY0gdJiUGXomcx8WApmw6QSAEMoww&s"
+  },
+  "3": {
+    "nome": "Headset USB",
+    "preco": 219.5,
+    "ativo": false,
+    "imagem_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQA91k6n990iC1xaHyL8crpLebvAGrsvhkYAg&s"
+  },
+  "4": {
+    "nome": "Iphone",
+    "preco": 1222.0,
+    "ativo": true,
+    "imagem_url": null
+  }
+}
