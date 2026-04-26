@@ -1,13 +1,11 @@
 import streamlit as st
+import sys, os
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from utils import verifica_autenticacao
 
 st.set_page_config(page_title="Aruba - Home", page_icon="🏠", layout="wide")
 
-def auth_guard():
-    if "auth" not in st.session_state or not st.session_state.auth.get("is_authenticated"):
-        st.warning("Faça login para acessar.")
-        st.switch_page("aruba_crude.py")
-
-auth_guard()
+verifica_autenticacao()
 
 user = st.session_state.auth.get("user", "Usuário")
 
@@ -16,12 +14,12 @@ st.write(f"Bem-vindo, **{user}**!")
 
 col1, col2, col3 = st.columns(3)
 with col1:
-    st.metric("Produtos Cadastrados", len(st.session_state.products))
+    st.metric("Produtos Cadastrados", len(st.session_state.produtos))
 with col2:
-    ativos = sum(1 for p in st.session_state.products.values() if p.get("ativo"))
+    ativos = sum(1 for produto in st.session_state.produtos.values() if produto.get("ativo"))
     st.metric("Ativos", ativos)
 with col3:
-    inativos = len(st.session_state.products) - ativos
+    inativos = len(st.session_state.produtos) - ativos
     st.metric("Inativos", inativos)
 
 st.markdown("---")
@@ -36,6 +34,6 @@ with c2:
 
 st.markdown("---")
 if st.button("Sair", type="secondary"):
-    st.session_state.auth = {"is_authenticated": False, "user": None}
+    st.session_state.auth = {"autenticado": False, "user": None}
     st.success("Sessão encerrada.")
     st.switch_page("aruba_crude.py")

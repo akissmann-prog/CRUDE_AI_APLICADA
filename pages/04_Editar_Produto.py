@@ -1,29 +1,24 @@
 import streamlit as st
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from utils import salva_produtos
+from utils import edita_produto, exclui_produto, verifica_autenticacao
 
 st.set_page_config(page_title="Aruba - Editar Produto", page_icon="✏️", layout="centered")
 
-def auth_guard():
-    if "auth" not in st.session_state or not st.session_state.auth.get("is_authenticated"):
-        st.warning("Faça login para acessar.")
-        st.switch_page("aruba_crude.py")
+verifica_autenticacao()
 
-auth_guard()
-
-pid = st.session_state.get("edit_id")
-if pid is None:
+id_produto = st.session_state.get("id_edicao")
+if id_produto is None:
     st.warning("Nenhum produto selecionado para editar.")
     st.switch_page("pages/02_Produtos.py")
 
 # Busca produto no dicionário — acesso direto por chave
-produto = st.session_state.products.get(pid)
+produto = st.session_state.produtos.get(id_produto)
 if produto is None:
     st.error("Produto não encontrado.")
     st.switch_page("pages/02_Produtos.py")
 
-st.title(f"✏️ Editar Produto #{pid}")
+st.title(f"✏️ Editar Produto #{id_produto}")
 
 c_top = st.columns([1,1,2])
 with c_top[0]:
@@ -54,33 +49,17 @@ if produto.get("imagem_url"):
     except:
         pass
 
-
 if salvar:
-    if not nome:
-        st.error("Informe o nome do produto.")
-    else:
-        # Monta o produto atualizado separadamente
-        produto_atualizado = {
-            "nome": nome,
-            "preco": float(preco),
-            "ativo": bool(ativo),
-            "imagem_url": imagem_url or None
-        }
-
-        # Atualiza o dicionário em memória e persiste
-        produtos = st.session_state.products
-        produtos[pid] = produto_atualizado
-        st.session_state.products = produtos
-        salva_produtos(st.session_state.products)
+    try:
+        st.session_state.produtos = edita_produto(
+            st.session_state.produtos, id_produto, nome, preco, ativo, imagem_url
+        )
         st.success("Produto atualizado com sucesso!")
         st.switch_page("pages/02_Produtos.py")
+    except ValueError as e:
+        st.error(str(e))
 
 if excluir:
-    novo_produtos = {}
-    for chave, produto in st.session_state.products.items():
-        if chave != pid:
-            novo_produtos[chave] = produto
-    st.session_state.products = novo_produtos
-    salva_produtos(st.session_state.products)
+    st.session_state.produtos = exclui_produto(st.session_state.produtos, id_produto)
     st.success("Produto excluído.")
     st.switch_page("pages/02_Produtos.py")

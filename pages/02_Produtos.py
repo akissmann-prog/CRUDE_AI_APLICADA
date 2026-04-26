@@ -2,16 +2,11 @@ import streamlit as st
 import pandas as pd
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from utils import salva_produtos
+from utils import exclui_produto, verifica_autenticacao, filtra_produtos
 
 st.set_page_config(page_title="Aruba - Produtos", page_icon="📋", layout="wide")
 
-def auth_guard():
-    if "auth" not in st.session_state or not st.session_state.auth.get("is_authenticated"):
-        st.warning("Faça login para acessar.")
-        st.switch_page("aruba_crude.py")
-
-auth_guard()
+verifica_autenticacao()
 
 st.title("📋 Produtos")
 
@@ -33,21 +28,13 @@ with f1:
 with f2:
     filtro_status = st.selectbox("Status", ["Todos", "Ativos", "Inativos"])
 
-produtos = st.session_state.products  # {id: {"nome": ..., "preco": ..., ...}}
+produtos = st.session_state.produtos  # {id: {"nome": ..., "preco": ..., ...}}
 
 # Aplicando filtros direto no dicionário
-filtrado = {
-    pid: p for pid, p in produtos.items()
-    if (not termo or termo.lower() in p["nome"].lower())
-    and (
-        filtro_status == "Todos"
-        or (filtro_status == "Ativos" and p["ativo"])
-        or (filtro_status == "Inativos" and not p["ativo"])
-    )
-}
+filtrado = filtra_produtos(produtos, termo, filtro_status)
 
 # Tabela: converte dict → DataFrame apenas para exibição
-df = pd.DataFrame([{"id": pid, **p} for pid, p in filtrado.items()])
+df = pd.DataFrame([{"id": id_produto, **p} for id_produto, p in filtrado.items()])
 if df.empty:
     df = pd.DataFrame(columns=["id", "nome", "preco", "ativo", "imagem_url"])
 
@@ -56,14 +43,14 @@ st.dataframe(df, width="stretch", hide_index=True)
 st.markdown("### Ações por Produto")
 
 # Estado do "modal" de confirmação
-if "confirm_delete_id" not in st.session_state:
-    st.session_state.confirm_delete_id = None
+if "confirmar_exclusao_id" not in st.session_state:
+    st.session_state.confirmar_exclusao_id = None
 
 # Exibir itens com ícones — iterando direto no dicionário filtrado
-for pid, produto in filtrado.items():
+for id_produto, produto in filtrado.items():
     cols = st.columns([1, 1, 5, 1, 1])
 
-    cols[0].write(f"**#{pid}**")
+    cols[0].write(f"**#{id_produto}**")
 
     if produto.get("imagem_url"):
         try:
@@ -75,37 +62,30 @@ for pid, produto in filtrado.items():
 
     cols[2].write(produto["nome"])
 
-    if cols[3].button("🖊️", key=f"editar_{pid}"):
-        st.session_state["edit_id"] = pid
+    if cols[3].button("🖊️", key=f"editar_{id_produto}"):
+        st.session_state["id_edicao"] = id_produto
         st.switch_page("pages/04_Editar_Produto.py")
 
-    if cols[4].button("❌", key=f"del_icon_{pid}"):
-        st.session_state.confirm_delete_id = pid
+    if cols[4].button("❌", key=f"del_icon_{id_produto}"):
+        st.session_state.confirmar_exclusao_id = id_produto
 
 
 # "Modal" de confirmação
-if st.session_state.confirm_delete_id is not None:
-    pid = st.session_state.confirm_delete_id
-    st.warning(f"Tem certeza que deseja excluir o produto **#{pid}**?")
+if st.session_state.confirmar_exclusao_id is not None:
+    id_produto = st.session_state.confirmar_exclusao_id
+    st.warning(f"Tem certeza que deseja excluir o produto **#{id_produto}**?")
 
     c1, c2 = st.columns([1, 1])
     confirmar = c1.button("Sim, excluir", key="confirm_excluir")
     cancelar = c2.button("Cancelar", key="cancelar_excluir")
 
     if confirmar:
-        novo_produtos = {}
-
-        for chave, produto in st.session_state.products.items():
-            if chave != pid:
-                novo_produtos[chave] = produto
-
-        st.session_state.products = novo_produtos
-        salva_produtos(st.session_state.products)
-        st.session_state.confirm_delete_id = None
-        st.success(f"Produto #{pid} excluído com sucesso!")
+        st.session_state.produtos = exclui_produto(st.session_state.produtos, id_produto)
+        st.session_state.confirmar_exclusao_id = None
+        st.success(f"Produto #{id_produto} excluído com sucesso!")
         st.rerun()
 
     if cancelar:
-        st.session_state.confirm_delete_id = None
+        st.session_state.confirmar_exclusao_id = None
         st.info("Exclusão cancelada.")
         st.rerun()

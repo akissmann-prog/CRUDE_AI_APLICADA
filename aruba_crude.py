@@ -4,25 +4,25 @@ from utils import carrega_produtos, autentica_usuario
 st.set_page_config(page_title="Aruba - Login", page_icon="🟦", layout="centered")
 
 # --------------------
-def init_state():
+def inicializa_estado():
     if "auth" not in st.session_state:
-        st.session_state.auth = {"is_authenticated": False, "user": None}
-    if "products" not in st.session_state:
-        st.session_state.products = carrega_produtos()
-    if "next_id" not in st.session_state:
-        ids = list(st.session_state.products.keys())
-        st.session_state.next_id = (max(ids) + 1) if ids else 1
+        st.session_state.auth = {"autenticado": False, "user": None}
+    if "produtos" not in st.session_state:
+        st.session_state.produtos = carrega_produtos()
+    if "proximo_id" not in st.session_state:
+        ids = list(st.session_state.produtos.keys())
+        st.session_state.proximo_id = (max(ids) + 1) if ids else 1
 
-def login(username, password):
+def fazer_login(username, password):
     if autentica_usuario(username.strip(), password):
-        st.session_state.auth = {"is_authenticated": True, "user": username.strip()}
+        st.session_state.auth = {"autenticado": True, "user": username.strip()}
         st.success("Login efetuado! Use o menu lateral para navegar.")
         st.switch_page("pages/01_Home.py")
     else:
         st.error("Credenciais inválidas.")
 
 # ---------- UI ----------
-init_state()
+inicializa_estado()
 
 st.title("🟦 Aruba")
 st.caption("App de exemplo para CRUD de produtos.")
@@ -38,9 +38,9 @@ with st.form("login_form", clear_on_submit=False):
     submit = st.form_submit_button("Entrar", width="stretch")
 
 if submit:
-    login(username, password)
+    fazer_login(username, password)
 
-st.info("Usuários disponíveis: **andre** / aruba  |  **admin** / admin123")
+st.info("Usuários disponíveis: **andre** / admin123  |  **admin** / admin123")
 st.markdown(
     """
     **Páginas disponíveis após login**:
